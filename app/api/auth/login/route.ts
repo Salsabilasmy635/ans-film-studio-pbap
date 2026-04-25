@@ -5,31 +5,38 @@ import pool from '@/lib/db';
 
 export async function POST(request: Request) {
   try {
-    const { username, password } = await request.json();
+    // Tangkap email dan password untuk login
+    const { email, password } = await request.json();
 
-    // 1. Cari user di database
-    const [rows]: any = await pool.query('SELECT * FROM users WHERE username = ?', [username]);
+    const [rows]: any = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+
+    if (rows.length === 0) {
+      return NextResponse.json({ message: 'Email tidak ditemukan' }, { status: 401 });
+    }
+
     const user = rows[0];
 
-    if (!user) {
-      return NextResponse.json({ message: 'Username tidak ditemukan!' }, { status: 401 });
-    }
-
-    // 2. Cek apakah password cocok
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
-      return NextResponse.json({ message: 'Password salah!' }, { status: 401 });
+      return NextResponse.json({ message: 'Password salah' }, { status: 401 });
     }
 
-    // 3. Buat Token JWT (Kunci rahasia ambil dari .env)
+    // Sisipkan username ke dalam Token JWT
     const token = jwt.sign(
-      { id: user.id, username: user.username },
-      process.env.JWT_SECRET || 'rahasia',
-      { expiresIn: '1h' } // Token hangus dalam 1 jam
+      { id: user.id, email: user.email, username: user.username },
+      'rahasia_token_kamu_123', 
+      { expiresIn: '1h' }
     );
 
-    return NextResponse.json({ message: 'Login berhasil!', token }, { status: 200 });
+    return NextResponse.json({
+      message: 'Login Berhasil!',
+      token,
+      // Kirim balik username-nya biar bisa ditampilin di atas aplikasi
+      user: { id: user.id, email: user.email, username: user.username }
+    });
+
   } catch (error) {
-    return NextResponse.json({ message: 'Terjadi kesalahan pada server.' }, { status: 500 });
+    console.error("Login Error:", error);
+    return NextResponse.json({ message: 'Terjadi kesalahan pada server' }, { status: 500 });
   }
 }

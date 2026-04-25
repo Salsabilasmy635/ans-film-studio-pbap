@@ -1,9 +1,5 @@
 import { NextResponse } from "next/server";
-
-// Data dummy buat formalitas API
-let films = [
-  { id: 1, title: "Inception", genre: "Sci-Fi", rating: 8.8 },
-];
+import { films } from "@/lib/filmsData";
 
 export async function GET() {
   return NextResponse.json(films);
